@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Expense Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2126;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0ee;
+  --muted: #8a8f9a;
+  --accent: #c8f04b;
+  --accent-dim: rgba(200,240,75,0.12);
+  --warn: #f5a623;
+  --warn-dim: rgba(245,166,35,0.12);
+  --danger: #ff6b6b;
+  --danger-dim: rgba(255,107,107,0.1);
+  --blue: #5b9cf6;
+  --blue-dim: rgba(91,156,246,0.1);
+  --green: #4ecb71;
+  --green-dim: rgba(78,203,113,0.1);
+  --purple: #a78bfa;
+  --purple-dim: rgba(167,139,250,0.1);
+  --teal: #2dd4bf;
+  --teal-dim: rgba(45,212,191,0.1);
+  --pink: #f472b6;
+  --pink-dim: rgba(244,114,182,0.1);
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ── Layout ── */
+.app { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+/* ── Header ── */
+.header { margin-bottom: 2.5rem; }
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--accent); display: flex; align-items: center; justify-content: center;
+}
+.logo-icon svg { width: 20px; height: 20px; }
+.logo-text { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.logo-sub { font-size: 0.72rem; color: var(--muted); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; }
+.period-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; padding: 5px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 30px; color: var(--muted);
+  background: var(--surface);
+  letter-spacing: 0.04em;
+}
+
+/* ── Metric Cards ── */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.25rem;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.metric-card:hover { border-color: var(--border2); }
+.metric-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--c, var(--accent));
+  opacity: 0.6;
+}
+.metric-label {
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted); margin-bottom: 0.5rem; font-weight: 500;
+}
+.metric-value {
+  font-size: 1.45rem; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+.metric-value.accent { color: var(--accent); }
+.metric-value.warn { color: var(--warn); }
+.metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+/* ── Controls ── */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 10px; margin-bottom: 1.5rem; align-items: center;
+}
+@media (max-width: 700px) { .controls { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .controls { grid-template-columns: 1fr; } }
+
+.search-wrap { position: relative; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+input[type="text"], select {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.85rem;
+  padding: 9px 14px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="text"] { padding-left: 36px; }
+input[type="text"]:focus, select:focus { border-color: var(--accent); background: var(--surface2); }
+input[type="text"]::placeholder { color: var(--muted); }
+select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8f9a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+select option { background: #1e2126; }
+
+/* ── Category Tabs ── */
+.cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.cat-tab {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
+  padding: 5px 13px; border-radius: 30px; cursor: pointer;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--muted); font-family: 'Syne', sans-serif;
+  transition: all 0.15s; white-space: nowrap;
+}
+.cat-tab:hover { color: var(--text); border-color: var(--border2); }
+.cat-tab.active { background: var(--accent); color: #0e0f11; border-color: var(--accent); }
+
+/* ── Table ── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 580px; }
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  padding: 11px 16px; text-align: left;
+  font-size: 0.7rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted); white-space: nowrap;
+  background: var(--surface);
+}
+th.r { text-align: right; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody tr.dup { background: var(--warn-dim); }
+tbody tr.dup:hover { background: rgba(245,166,35,0.18); }
+td {
+  padding: 10px 16px; font-size: 0.84rem;
+  vertical-align: middle; color: var(--text);
+}
+td.desc { max-width: 220px; }
+td.desc span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.amount { text-align: right; font-family: 'DM Mono', monospace; font-size: 0.82rem; white-space: nowrap; }
+td.date { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.78rem; white-space: nowrap; }
+td.store { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+/* ── Section Dividers ── */
+tr.section-row td {
+  background: var(--surface2);
+  padding: 6px 16px;
+  font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted);
+  border-top: 1px solid var(--border2);
+  border-bottom: 1px solid var(--border2);
+}
+tr.section-row td .sec-total {
+  float: right; font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; color: var(--text); font-weight: 500; letter-spacing: 0;
+}
+
+/* ── Badges ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.badge-rent    { background: var(--blue-dim);   color: var(--blue);   }
+.badge-salaries{ background: var(--green-dim);  color: var(--green);  }
+.badge-salary  { background: var(--green-dim);  color: var(--green);  }
+.badge-operations{ background: var(--purple-dim); color: var(--purple); }
+.badge-utilities { background: var(--teal-dim);  color: var(--teal);   }
+.badge-supplies  { background: var(--pink-dim);  color: var(--pink);   }
+.badge-maintenance{ background: var(--danger-dim);color: var(--danger); }
+.badge-other   { background: rgba(138,143,154,0.12); color: var(--muted); }
+.badge-dup     { background: var(--warn-dim); color: var(--warn); }
+
+/* ── Amount colors ── */
+td.amount.zero { color: var(--muted); }
+td.amount.pos  { color: var(--text); }
+
+/* ── Empty ── */
+.empty {
+  padding: 3rem; text-align: center; color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ── Footer ── */
+.footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; gap: 8px;
+}
+
+/* ── Animations ── */
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.app { animation: fadeUp 0.4s ease both; }
+.metric-card { animation: fadeUp 0.4s ease both; }
+.metric-card:nth-child(1) { animation-delay: 0.05s; }
+.metric-card:nth-child(2) { animation-delay: 0.1s; }
+.metric-card:nth-child(3) { animation-delay: 0.15s; }
+.metric-card:nth-child(4) { animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="16" height="12" rx="2" fill="#0e0f11"/>
+            <path d="M6 8h8M6 12h5" stroke="#0e0f11" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="14" cy="12" r="1.5" fill="#c8f04b"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-text">Expense Ledger</div>
+          <div class="logo-sub">Business Tracker</div>
+        </div>
+      </div>
+      <div class="period-badge">Jan – Feb 2026</div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics" id="metrics">
+      <div class="metric-card" style="--c: var(--accent)">
+        <div class="metric-label">Total Expenses</div>
+        <div class="metric-value accent" id="m-total">—</div>
+        <div class="metric-sub">Ksh</div>
+      </div>
+      <div class="metric-card" style="--c: var(--blue)">
+        <div class="metric-label">Entries</div>
+        <div class="metric-value" id="m-count">—</div>
+        <div class="metric-sub" id="m-count-sub">of all records</div>
+      </div>
+      <div class="metric-card" style="--c: var(--warn)">
+        <div class="metric-label">Flagged Duplicates</div>
+        <div class="metric-value warn" id="m-dups">—</div>
+        <div class="metric-sub">entries to review</div>
+      </div>
+      <div class="metric-card" style="--c: var(--purple)">
+        <div class="metric-label">Avg per Entry</div>
+        <div class="metric-value" id="m-avg">—</div>
+        <div class="metric-sub">Ksh (non-zero)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="search-wrap">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 15 15" fill="none">
+        <circle cx="6.5" cy="6.5" r="5" stroke="#8a8f9a" stroke-width="1.4"/>
+        <path d="M10.5 10.5L13.5 13.5" stroke="#8a8f9a" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="search" placeholder="Search description, store…"/>
+    </div>
+    <select id="storeFilter">
+      <option value="">All stores</option>
+    </select>
+    <select id="dupFilter">
+      <option value="">All entries</option>
+      <option value="dup">Duplicates only</option>
+    </select>
+    <select id="sortSel">
+      <option value="cat">Sort: Category</option>
+      <option value="date-desc">Sort: Newest</option>
+      <option value="amount-desc">Sort: Highest</option>
+      <option value="amount-asc">Sort: Lowest</option>
+    </select>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="cat-tabs" id="catTabs"></div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30%">Description</th>
+            <th style="width:14%">Category</th>
+            <th style="width:16%">Store</th>
+            <th style="width:12%">Date</th>
+            <th class="r" style="width:14%">Amount (Ksh)</th>
+            <th style="width:10%">Flag</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="footer">
+      <span id="footerCount">—</span>
+      <span id="footerTotal">—</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW = [
+["Shop A daily rent","rent","All Stores","Feb 1",2000],
+["Drugs","supplies","All Stores","Feb 1",870],
+["Tuk","utilities","All Stores","Feb 1",150],
+["Fare to Ocha","utilities","All Stores","Feb 1",150],
+["Shop B daily Rent","rent","All Stores","Feb 1",1300],
+["Tuk back","operations","All Stores","Feb 1",100],
+["Mama Virginia Ocha exp","operations","All Stores","Feb 1",2000],
+["M.tony","utilities","All Stores","Feb 1",500],
+["Drinking Water","utilities","All Stores","Feb 1",250],
+["Salary kim Shop A","salaries","All Stores","Feb 1",500],
+["Salaries milka shop A","salaries","All Stores","Feb 1",500],
+["Arcade daily Rent","rent","All Stores","Feb 1",1300],
+["Fuel kcy","maintenance","All Stores","Feb 1",500],
+["Salary Helen Arcade shop","salaries","All Stores","Feb 1",500],
+["Alvis","operations","All Stores","Feb 1",2000],
+["Salary shiko shop B","salaries","All Stores","Feb 1",1000],
+["Offertory","utilities","All Stores","Feb 1",500],
+["Wholesale daily rent","rent","All Stores","Feb 1",800],
+["Rent Shop B","operations","Shop-B","Jan 31",1170],
+["Rent","rent","Arcade shop","Jan 31",1170],
+["Kim salary","salaries","Shop-A","Jan 31",500],
+["Rent","rent","Shop-B","Jan 31",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 31",500],
+["Rent","rent","Shop-A","Jan 31",1700],
+["Mama brayo","salaries","Shop-A","Jan 31",2000],
+["Rent shop arcade","operations","Arcade shop","Jan 31",500],
+["Shiku salary","salaries","Shop-B","Jan 31",500],
+["Helen salary","salaries","Arcade shop","Jan 31",500],
+["Salary Shiko shop B","operations","Shop-B","Jan 31",0],
+["Salary Shiko Shop B","operations","Shop-B","Jan 30",0],
+["uji power honey drip","other","All Stores","Jan 30",120],
+["Kim salary","salaries","All Stores","Jan 30",500],
+["Breakfast","other","All Stores","Jan 30",300],
+["M.B salary","salaries","All Stores","Jan 30",0],
+["kamukunji breakfast","other","All Stores","Jan 30",70],
+["carrier bags shop B","operations","All Stores","Jan 30",177],
+["Rent shop B","rent","All Stores","Jan 30",1300],
+["Shop Rent Arcade store","rent","All Stores","Jan 30",1300],
+["Fruits","other","All Stores","Jan 30",100],
+["Hellen salary","salaries","All Stores","Jan 30",500],
+["Fare to and from nairobi","operations","All Stores","Jan 30",200],
+["Shop rent and utilities and rent","rent","All Stores","Jan 30",1700],
+["Water","other","All Stores","Jan 30",400],
+["Rent","rent","Shop-B","Jan 30",1170],
+["shiko salary","salaries","All Stores","Jan 30",500],
+["Safaricom bundles","other","All Stores","Jan 30",100],
+["Rent","rent","Shop-A","Jan 30",1700],
+["Kim salary","salaries","Shop-A","Jan 29",500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 29",500],
+["Rent shop arcade","operations","Arcade shop","Jan 29",1170],
+["M.B salary","salaries","Shop-A","Jan 29",500],
+["Rent shop B","operations","Shop-B","Jan 29",1170],
+["Rent","rent","Shop-A","Jan 29",1700],
+["Rent","rent","Shop-B","Jan 29",1170],
+["Rent","rent","Arcade shop","Jan 29",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 29",0],
+["Rent Shop arcade","operations","Arcade shop","Jan 28",1170],
+["Rent shop B","operations","Shop-B","Jan 28",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 28",1000],
+["Salary Shiko Shop B","operations","Shop-B","Jan 28",500],
+["milka salry","salaries","Shop-A","Jan 28",1500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 27",0],
+["Rent","rent","Shop-B","Jan 27",1170],
+["Rent Shop B","operations","Shop-B","Jan 27",1170],
+["Rent","rent","Arcade shop","Jan 27",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 27",1500],
+["Rent","rent","Shop-A","Jan 27",1700],
+["milka salary","salaries","Shop-A","Jan 27",100],
+["Rent shop B","operations","Shop-B","Jan 26",1170],
+["Rent","rent","Shop-A","Jan 26",1700],
+["Salary Shiko Shop B","operations","Shop-B","Jan 26",0],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 26",500],
+["Rent shop arcade","operations","Arcade shop","Jan 26",1170],
+["Salary kim shop arcade","operations","Arcade shop","Jan 26",500],
+["Tuk","other","All Stores","Jan 26",100],
+["Salary","salary","Arcade shop","Jan 25",500],
+["Salary Shiko Shop B","operations","Shop-B","Jan 25",0],
+["Rent shop arcade","operations","Arcade shop","Jan 25",1170],
+["milka salary","salaries","Shop-A","Jan 25",500],
+["Tuk to church","other","All Stores","Jan 25",150],
+["Rent shop B","operations","Shop-B","Jan 25",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 25",500],
+["Rent","rent","Arcade shop","Jan 25",1170],
+["Ngwaci","other","All Stores","Jan 25",200],
+["Rent","rent","Shop-A","Jan 25",1700],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 25",500],
+["Kim salary","salaries","Shop-A","Jan 25",500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 24",0],
+["Rent","rent","Arcade shop","Jan 24",1170],
+["Rent","rent","Shop-B","Jan 24",1170],
+["Rent","rent","Shop-A","Jan 24",1700],
+["Salary Shiko Shop B","operations","Shop-B","Jan 24",500],
+["Rent","rent","Shop-A","Jan 23",1700],
+["Rent shop Arcade","operations","Arcade shop","Jan 23",1170],
+["milka salary","salaries","Shop-A","Jan 23",500],
+["Rent","rent","Shop-B","Jan 23",1170],
+["m.b salary","salaries","Shop-A","Jan 23",0],
+["Rent","rent","Arcade shop","Jan 23",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 23",1500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 23",500],
+["Rent Shop B","operations","Shop-B","Jan 23",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 22",0],
+["milka salary","salaries","Shop-A","Jan 22",500],
+["Rent shop B","operations","Shop-B","Jan 22",1170],
+["Rent","rent","Shop-A","Jan 22",1700],
+["Salary Shiko Shop B","operations","Shop-B","Jan 22",0],
+["Rent shop arcade","operations","Arcade shop","Jan 22",1170],
+["Rent","rent","Shop-B","Jan 22",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 21",0],
+["total operations for the day over estimaded","operations","All Stores","Jan 21",5000],
+["Rent Shop B","operations","Shop-B","Jan 21",1170],
+["Rent","rent","Shop-B","Jan 21",1170],
+["Rent","rent","Shop-A","Jan 21",1700],
+["Salary Shiko Shop B","operations","Shop-B","Jan 21",0],
+["Rent shop arcade","operations","Arcade shop","Jan 21",1170],
+["Rent","rent","Shop-A","Jan 20",1700],
+["Rent shop B","operations","Shop-B","Jan 20",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 20",1000],
+["Rent Shop arcade","operations","Arcade shop","Jan 20",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 20",1000],
+["Rent","rent","Arcade shop","Jan 20",1170],
+["Rent","rent","Shop-B","Jan 20",1170],
+["milka saalry","salaries","Shop-A","Jan 20",500],
+["kim salary","salaries","Shop-A","Jan 20",500],
+["Rent","rent","Arcade shop","Jan 19",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 19",0],
+["Rent","rent","Shop-A","Jan 19",1700],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 19",0],
+["Rent","rent","Shop-B","Jan 19",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 19",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 18",0],
+["Rent","rent","Arcade shop","Jan 18",1170],
+["kim salary","salaries","Shop-A","Jan 18",500],
+["milka salary","salaries","Shop-A","Jan 18",500],
+["Rent","rent","Shop-B","Jan 18",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 18",1170],
+["Rent shop B","operations","Shop-B","Jan 18",1170],
+["Rent","rent","Shop-A","Jan 18",1700],
+["Salary Shiko Shop B","operations","Shop-B","Jan 18",500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 17",150],
+["Rent shop arcade","operations","Arcade shop","Jan 17",1170],
+["Rent","rent","Shop-A","Jan 17",1700],
+["Rent shop B","operations","Shop-B","Jan 17",1170],
+["Rent","rent","Shop-B","Jan 17",1170],
+["Salary milka","salaries","Shop-A","Jan 17",500],
+["Rent","rent","Arcade shop","Jan 17",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 17",500],
+["salary m.b","salaries","Shop-A","Jan 17",2000],
+["Breakfast boiled eggs for Milka, Wabrian,Kim","other","Shop-A","Jan 16",90],
+["Airtime for wilgah shop A","other","Shop-A","Jan 16",100],
+["Wabrian salary","other","Shop-A","Jan 16",0],
+["Kim","other","Shop-A","Jan 16",500],
+["George's trouser/shirt","other","Personal","Jan 16",2000],
+["Rent","rent","Shop-B","Jan 16",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 16",1170],
+["Fare","other","Personal","Jan 16",460],
+["Rent shop B","operations","Shop-B","Jan 16",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 16",200],
+["Salary Shiko Shop B","operations","Shop-B","Jan 16",2000],
+["Rent","rent","Shop-A","Jan 16",1700],
+["Alvis NTSA fee","other","Personal","Jan 16",700],
+["Sch fees Vicky","other","Personal","Jan 16",10000],
+["Evening tea","other","Personal","Jan 16",70],
+["Breakfast","other","Personal","Jan 16",140],
+["Rent","rent","Arcade shop","Jan 15",1170],
+["Rent","rent","Shop-B","Jan 15",1170],
+["Rent shop B","operations","Shop-B","Jan 15",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 15",0],
+["Rent","rent","Shop-A","Jan 15",1700],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 15",200],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 14",200],
+["Hellen salarie","salaries","All Stores","Jan 14",200],
+["Rent shop B","operations","Shop-B","Jan 14",1170],
+["Salary Shiko Shop B","operations","Shop-B","Jan 14",0],
+["Rent","rent","Arcade shop","Jan 14",1170],
+["kim salary","salaries","Shop-A","Jan 14",500],
+["Milka salary","salaries","Shop-A","Jan 14",500],
+["Rent","rent","Shop-A","Jan 14",1700],
+["Rent","rent","Arcade shop","Jan 13",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 13",0],
+["Salary Shiko Shop B","operations","Shop-B","Jan 13",0],
+["Rent shop B","operations","Shop-B","Jan 13",1170],
+["Carrier bags","operations","Arcade shop","Jan 13",200],
+["Rent","rent","Shop-A","Jan 13",1700],
+["Rent","rent","Shop-B","Jan 13",1170],
+["papers","supplies","All Stores","Jan 13",200],
+["Salary Shiko Shop B","operations","Shop-B","Jan 12",1000],
+["Rent shop B","operations","Shop-B","Jan 12",1170],
+["Hellen","salaries","All Stores","Jan 12",100],
+["Rent shop arcade","operations","Arcade shop","Jan 12",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 12",100],
+["Rent","rent","Shop-A","Jan 12",1700],
+["Rent shop arcade","operations","Arcade shop","Jan 11",1170],
+["Salary shiko Shop B ...no sales despite shop open","operations","Shop-B","Jan 11",0],
+["Rent shop B","operations","Shop-B","Jan 11",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 11",500],
+["Rent","rent","Shop-A","Jan 11",1700],
+["shiku salary with no sales","salaries","Shop-B","Jan 11",500],
+["Rent","rent","Shop-A","Jan 10",1700],
+["Salary Shiko shop B","operations","Shop-B","Jan 10",1000],
+["Rent shop B","operations","Shop-B","Jan 10",1170],
+["Rent","rent","Shop-B","Jan 10",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 10",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 10",500],
+["Rent","rent","Shop-A","Jan 9",1700],
+["Rent shop arcade","operations","Arcade shop","Jan 9",1170],
+["Salary Shiko shop B","operations","Shop-B","Jan 9",0],
+["Rent Shop B","operations","Shop-B","Jan 9",1170],
+["Rent","rent","Arcade shop","Jan 9",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 9",0],
+["Rent","rent","Shop-B","Jan 8",1170],
+["Rent","rent","Arcade shop","Jan 8",1700],
+["Rent shop B","operations","Shop-B","Jan 8",1170],
+["Salary Shiko shop B","operations","Shop-B","Jan 8",500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 8",0],
+["Rent shop arcade","operations","Arcade shop","Jan 8",1170],
+["Shiko salary","salaries","All Stores","Jan 8",500],
+["Rent","rent","Shop-A","Jan 8",1700],
+["Rent","rent","Shop-A","Jan 7",1700],
+["Salary Kim shop A","operations","Shop-A","Jan 7",500],
+["Kim salary","salaries","All Stores","Jan 7",500],
+["Rent","rent","Shop-B","Jan 7",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 7",0],
+["Rent shop B","operations","Shop-B","Jan 7",1170],
+["Salary Shiko shop B","operations","Shop-B","Jan 7",500],
+["Rent","rent","Arcade shop","Jan 7",1700],
+["Rent shop arcade","operations","Arcade shop","Jan 7",1170],
+["Kim Salaries","salaries","All Stores","Jan 6",500],
+["Salary Kim shop A","salaries","Shop-A","Jan 6",500],
+["Rent shop arcade","operations","Arcade shop","Jan 6",1170],
+["Rent","rent","Shop-A","Jan 6",1700],
+["Rent","rent","Arcade shop","Jan 6",1170],
+["Salary Shiko shop B","operations","Shop-B","Jan 6",1000],
+["Rent","rent","Shop-B","Jan 6",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 6",0],
+["Salary Ian shop A","salaries","Shop-A","Jan 5",500],
+["Rent shop arcade","operations","Arcade shop","Jan 5",1170],
+["Rent","rent","Shop-B","Jan 5",1170],
+["Rent","rent","Shop-A","Jan 5",1700],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 5",0],
+["Papers","supplies","All Stores","Jan 5",200],
+["Ian salary","salaries","All Stores","Jan 5",500],
+["Rent","rent","Arcade shop","Jan 5",1170],
+["Salary Kim shop A","salaries","Shop-A","Jan 5",500],
+["Salary Shiko shop B","operations","Shop-B","Jan 5",500],
+["Papers","supplies","All Stores","Jan 5",200],
+["Kim salary","salaries","All Stores","Jan 5",500],
+["Kplc token","operations","Shop-B","Jan 5",500],
+["Salary","salary","Shop-B","Jan 4",0],
+["Rent shop arcade","operations","Arcade shop","Jan 4",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 4",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 4",500],
+["Helen Salary","salaries","All Stores","Jan 4",500],
+["Salary Ian shop A","operations","Shop-A","Jan 4",500],
+["Salary Shiko shop B","operations","Shop-B","Jan 4",500],
+["Ian Salary","salaries","All Stores","Jan 4",500],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 4",0],
+["Rent","rent","Shop-A","Jan 4",1700],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 4",500],
+["Salary Milkah Shop A","salaries","Shop-A","Jan 4",500],
+["Salary Kim","salaries","All Stores","Jan 4",500],
+["Rent","rent","Shop-B","Jan 4",1170],
+["Salary Ian shop A","salaries","Shop-A","Jan 3",500],
+["Rent","operations","Shop-A","Jan 3",1700],
+["Salary Shiko shop B","salaries","Shop-B","Jan 3",500],
+["Rent","rent","Shop-B","Jan 3",1130],
+["Salary shiko shop arcade","operations","Arcade shop","Jan 3",0],
+["Rent shop arcade","operations","Arcade shop","Jan 3",1170],
+["Shiko Salary","salaries","All Stores","Jan 3",500],
+["Ian Salary","salaries","All Stores","Jan 3",500],
+["Salary Kim shop A","salaries","Shop-A","Jan 3",500],
+["Kim Salary","salaries","All Stores","Jan 3",500],
+["Rent","rent","Arcade shop","Jan 3",1170],
+["Rent","rent","Shop-A","Jan 2",1700],
+["kim salary","salaries","All Stores","Jan 2",500],
+["Rent","rent","Shop-B","Jan 2",1170],
+["Salary Hellen shop arcade","operations","Arcade shop","Jan 2",500],
+["Milka salary","salaries","All Stores","Jan 2",500],
+["Salary Milkah shop A","salaries","Shop-A","Jan 2",500],
+["Rent shop arcade","operations","Arcade shop","Jan 2",1170],
+["Rent","rent","Arcade shop","Jan 2",1170],
+["Rent","operations","Shop-A","Jan 1",1700],
+["Rent","rent","Arcade shop","Jan 1",1170],
+["Rent","rent","Shop-B","Jan 1",1170],
+["Rent shop arcade","operations","Arcade shop","Jan 1",1170]
+];
+
+// ── Build data ─────────────────────────────
+const norm = s => s.toLowerCase().replace(/\s+/g,' ').trim();
+const key  = r => `${norm(r[0])}|${norm(r[1])}|${norm(r[2])}|${r[3]}|${r[4]}`;
+const cnt  = {};
+RAW.forEach(r => { const k = key(r); cnt[k] = (cnt[k]||0)+1; });
+const DATA = RAW.map((r,i) => ({
+  desc: r[0], cat: r[1], store: r[2], date: r[3], amount: r[4],
+  dup: cnt[key(r)] > 1, id: i
+}));
+
+const ALL_CATS = ['all', ...['rent','salaries','salary','operations','utilities','supplies','maintenance','other']
+  .filter(c => DATA.some(d => d.cat === c))];
+const ALL_STORES = [...new Set(DATA.map(d => d.store))].sort();
+
+// ── DOM ────────────────────────────────────
+const $search    = document.getElementById('search');
+const $storeF    = document.getElementById('storeFilter');
+const $dupF      = document.getElementById('dupFilter');
+const $sortSel   = document.getElementById('sortSel');
+const $tbody     = document.getElementById('tbody');
+const $catTabs   = document.getElementById('catTabs');
+
+let activeCat = 'all';
+
+// Populate store filter
+ALL_STORES.forEach(s => {
+  const o = document.createElement('option');
+  o.value = s; o.textContent = s;
+  $storeF.appendChild(o);
+});
+
+// Category tabs
+ALL_CATS.forEach(c => {
+  const btn = document.createElement('button');
+  btn.className = 'cat-tab' + (c === 'all' ? ' active' : '');
+  btn.textContent = c === 'all' ? 'All' : c.charAt(0).toUpperCase() + c.slice(1);
+  btn.addEventListener('click', () => {
+    activeCat = c;
+    document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+  $catTabs.appendChild(btn);
+});
+
+// ── Render ─────────────────────────────────
+const fmt = n => n.toLocaleString();
+
+function catBadge(c) {
+  const k = c.toLowerCase().replace(/\s/g,'-');
+  return `<span class="badge badge-${k}">${c}</span>`;
+}
+
+function render() {
+  const q   = norm($search.value);
+  const sf  = $storeF.value;
+  const df  = $dupF.value;
+  const srt = $sortSel.value;
+
+  let rows = DATA.filter(d => {
+    if (activeCat !== 'all' && d.cat !== activeCat) return false;
+    if (sf && d.store !== sf) return false;
+    if (df === 'dup' && !d.dup) return false;
+    if (q && !norm(`${d.desc} ${d.cat} ${d.store} ${d.date}`).includes(q)) return false;
+    return true;
+  });
+
+  // Sort
+  if (srt === 'date-desc') {
+    const order = [...new Set(DATA.map(d=>d.date))];
+    rows = [...rows].sort((a,b) => order.indexOf(a.date) - order.indexOf(b.date));
+  } else if (srt === 'amount-desc') {
+    rows = [...rows].sort((a,b) => b.amount - a.amount);
+  } else if (srt === 'amount-asc') {
+    rows = [...rows].sort((a,b) => a.amount - b.amount);
+  }
+
+  // Metrics
+  const total = rows.reduce((s,d) => s+d.amount, 0);
+  const dups  = rows.filter(d => d.dup).length;
+  const nz    = rows.filter(d => d.amount > 0);
+  const avg   = nz.length ? Math.round(nz.reduce((s,d)=>s+d.amount,0)/nz.length) : 0;
+
+  document.getElementById('m-total').textContent  = fmt(total);
+  document.getElementById('m-count').textContent  = rows.length;
+  document.getElementById('m-count-sub').textContent = `of ${DATA.length} total`;
+  document.getElementById('m-dups').textContent   = dups;
+  document.getElementById('m-avg').textContent    = fmt(avg);
+
+  // Build table rows
+  let html = '';
+  if (srt === 'cat') {
+    // Grouped by category
+    const catOrder = ['rent','salaries','salary','operations','utilities','supplies','maintenance','other'];
+    const grouped = {};
+    rows.forEach(d => { if (!grouped[d.cat]) grouped[d.cat]=[]; grouped[d.cat].push(d); });
+    const orderedCats = [...catOrder.filter(c=>grouped[c]), ...Object.keys(grouped).filter(c=>!catOrder.includes(c))];
+    orderedCats.forEach(cat => {
+      const gr = grouped[cat];
+      const catTotal = gr.reduce((s,d)=>s+d.amount,0);
+      html += `<tr class="section-row"><td colspan="6">${cat.charAt(0).toUpperCase()+cat.slice(1)} <span class="sec-total">Ksh ${fmt(catTotal)} · ${gr.length} entries</span></td></tr>`;
+      gr.forEach(d => { html += rowHtml(d); });
+    });
+  } else {
+    rows.forEach(d => { html += rowHtml(d); });
+  }
+
+  if (!rows.length) html = `<tr><td colspan="6" class="empty">No entries match your filters.</td></tr>`;
+
+  $tbody.innerHTML = html;
+  document.getElementById('footerCount').textContent = `Showing ${rows.length} of ${DATA.length} entries`;
+  document.getElementById('footerTotal').textContent = `Total: Ksh ${fmt(total)}`;
+}
+
+function rowHtml(d) {
+  const cls  = d.dup ? ' dup' : '';
+  const flag = d.dup ? `<span class="badge badge-dup">duplicate</span>` : '';
+  const amtCls = d.amount === 0 ? 'amount zero' : 'amount pos';
+  return `<tr class="${cls}">
+    <td class="desc"><span title="${d.desc}">${d.desc}</span></td>
+    <td>${catBadge(d.cat)}</td>
+    <td class="store">${d.store}</td>
+    <td class="date">${d.date}</td>
+    <td class="${amtCls}">${d.amount === 0 ? '—' : fmt(d.amount)}</td>
+    <td>${flag}</td>
+  </tr>`;
+}
+
+[$search, $storeF, $dupF, $sortSel].forEach(el => el.addEventListener('input', render));
+[$storeF, $dupF, $sortSel].forEach(el => el.addEventListener('change', render));
+render();
+</script>
+</body>
+</html>
